@@ -9,10 +9,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 // into the services, just like the repositories, and so the algorithm can
 // be changed by touching a single place if needed down the line.
 //
-// Important: there is NO Spring Security configuration here. The project
-// only depends on spring-security-crypto (the hashing module), not the
-// full starter, so there's no security filter and all endpoints remain
-// public like before.
+// It's the only PasswordEncoder bean in the project: the security rules
+// (filter chain, CORS, JWT) live in security/SecurityConfig.
 @Configuration
 public class PasswordEncoderConfig {
 
