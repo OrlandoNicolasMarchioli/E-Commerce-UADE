@@ -64,6 +64,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/products/*/reviews/*").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/cart").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/cart/items").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/cart/items/*").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/cart/items/*").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/cart").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/orders").authenticated()
