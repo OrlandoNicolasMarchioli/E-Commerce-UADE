@@ -6,11 +6,13 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.uade.e_commerce.dto.cart.CartItemQuantityRequestDTO;
 import com.uade.e_commerce.dto.cart.CartItemRequestDTO;
 import com.uade.e_commerce.dto.cart.CartResponseDTO;
 import com.uade.e_commerce.service.CartService;
@@ -49,6 +51,24 @@ public class CartController {
         return new ResponseEntity<>(
             cart,
             HttpStatus.CREATED
+        );
+    }
+
+    // PUT http://localhost:8080/api/cart/items/3?userId=1
+    // Body: { "quantity": 4 }  → the item ends up with 4 units (not 4 more)
+    @PutMapping("/items/{productId}")
+    public ResponseEntity<CartResponseDTO> updateItemQuantity(
+        @RequestParam Long userId,
+        @PathVariable Long productId,
+        @RequestBody CartItemQuantityRequestDTO dto
+    ) {
+
+        return ResponseEntity.ok(
+            cartService.updateItemQuantity(
+                userId,
+                productId,
+                dto.getQuantity()
+            )
         );
     }
 

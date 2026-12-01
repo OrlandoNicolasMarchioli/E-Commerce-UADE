@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -227,5 +228,68 @@ class CartControllerTest {
 
         verify(cartService)
             .clearCart(1L);
+    }
+
+    @Test
+    @WithMockUser
+    void updateItemQuantity_valid_returnsOk()
+        throws Exception {
+
+        when(
+            cartService.updateItemQuantity(1L, 20L, 2)
+        ).thenReturn(buildCartResponse());
+
+        mockMvc.perform(
+            put("/api/cart/items/20?userId=1")
+                .contentType(
+                    MediaType.APPLICATION_JSON
+                )
+                .content(
+                    """
+                    {
+                        "quantity": 2
+                    }
+                    """
+                )
+        )
+            .andExpect(status().isOk())
+            .andExpect(
+                jsonPath("$.items[0].quantity")
+                    .value(2)
+            );
+
+        verify(cartService)
+            .updateItemQuantity(1L, 20L, 2);
+    }
+
+    @Test
+    @WithMockUser
+    void updateItemQuantity_insufficientStock_returns409()
+        throws Exception {
+
+        when(
+            cartService.updateItemQuantity(1L, 20L, 6)
+        ).thenThrow(
+            new InsufficientStockException(
+                20L,
+                6,
+                5
+            )
+        );
+
+        mockMvc.perform(
+            put("/api/cart/items/20?userId=1")
+                .contentType(
+                    MediaType.APPLICATION_JSON
+                )
+                .content(
+                    """
+                    {
+                        "quantity": 6
+                    }
+                    """
+                )
+        )
+            .andExpect(status().isConflict());
     }
 }

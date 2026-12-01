@@ -22,6 +22,7 @@ import com.uade.e_commerce.dto.cart.CartItemRequestDTO;
 import com.uade.e_commerce.dto.cart.CartResponseDTO;
 import com.uade.e_commerce.exception.InsufficientStockException;
 import com.uade.e_commerce.exception.InvalidQuantityException;
+import com.uade.e_commerce.exception.ProductNotFoundException;
 import com.uade.e_commerce.model.Cart;
 import com.uade.e_commerce.model.CartItem;
 import com.uade.e_commerce.model.Product;
@@ -426,5 +427,119 @@ class CartServiceTest {
 
         verify(cartItemRepository)
             .deleteByCartId(10L);
+    }
+
+    // ---------- updateItemQuantity ----------
+
+    private CartItem buildCartItem(
+        Cart cart,
+        Product product,
+        Integer quantity
+    ) {
+        CartItem item = new CartItem();
+        item.setId(30L);
+        item.setCart(cart);
+        item.setProduct(product);
+        item.setQuantity(quantity);
+        return item;
+    }
+
+    @Test
+    void updateItemQuantity_withStock_replacesQuantity() {
+
+        User user = buildUser();
+        Cart cart = buildCart(user);
+        Product product = buildPhysicalProduct(5);
+        CartItem item = buildCartItem(cart, product, 1);
+
+        when(userRepository.findById(1L))
+            .thenReturn(Optional.of(user));
+
+        when(cartRepository.findByUserId(1L))
+            .thenReturn(Optional.of(cart));
+
+        when(
+            cartItemRepository
+                .findByCartIdAndProductId(10L, 20L)
+        ).thenReturn(Optional.of(item));
+
+        when(
+            cartItemRepository
+                .findByCartIdOrderByIdAsc(10L)
+        ).thenReturn(List.of(item));
+
+        CartResponseDTO result =
+            cartService.updateItemQuantity(1L, 20L, 3);
+
+        // The new value replaces the old one: 3, not 1 + 3.
+        assertThat(item.getQuantity()).isEqualTo(3);
+        assertThat(result.getTotal()).isEqualByComparingTo("3000.00");
+
+        verify(cartItemRepository).save(item);
+    }
+
+    @Test
+    void updateItemQuantity_moreThanStock_throwsAndDoesNotSave() {
+
+        User user = buildUser();
+        Cart cart = buildCart(user);
+        Product product = buildPhysicalProduct(5);
+        CartItem item = buildCartItem(cart, product, 1);
+
+        when(userRepository.findById(1L))
+            .thenReturn(Optional.of(user));
+
+        when(cartRepository.findByUserId(1L))
+            .thenReturn(Optional.of(cart));
+
+        when(
+            cartItemRepository
+                .findByCartIdAndProductId(10L, 20L)
+        ).thenReturn(Optional.of(item));
+
+        assertThatThrownBy(() ->
+            cartService.updateItemQuantity(1L, 20L, 6)
+        ).isInstanceOf(InsufficientStockException.class);
+
+        assertThat(item.getQuantity()).isEqualTo(1);
+
+        verify(cartItemRepository, never())
+            .save(any(CartItem.class));
+    }
+
+    @Test
+    void updateItemQuantity_zeroQuantity_throwsBeforeTouchingTheDatabase() {
+
+        assertThatThrownBy(() ->
+            cartService.updateItemQuantity(1L, 20L, 0)
+        ).isInstanceOf(InvalidQuantityException.class);
+
+        verifyNoInteractions(
+            userRepository,
+            cartRepository,
+            cartItemRepository
+        );
+    }
+
+    @Test
+    void updateItemQuantity_productNotInCart_throwsNotFound() {
+
+        User user = buildUser();
+        Cart cart = buildCart(user);
+
+        when(userRepository.findById(1L))
+            .thenReturn(Optional.of(user));
+
+        when(cartRepository.findByUserId(1L))
+            .thenReturn(Optional.of(cart));
+
+        when(
+            cartItemRepository
+                .findByCartIdAndProductId(10L, 99L)
+        ).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() ->
+            cartService.updateItemQuantity(1L, 99L, 2)
+        ).isInstanceOf(ProductNotFoundException.class);
     }
 }

@@ -141,6 +141,68 @@ public class CartService {
         return buildResponse(cart);
     }
 
+    // Sets the quantity of a product that is already in the cart. Unlike
+    // addItem, the value received replaces the current one instead of being
+    // added to it, which is what the +/- buttons of the cart page need.
+    public CartResponseDTO updateItemQuantity(
+        Long userId,
+        Long productId,
+        Integer quantity
+    ) {
+
+        if (quantity == null || quantity <= 0) {
+            throw new InvalidQuantityException(quantity);
+        }
+
+        getUser(userId);
+
+        Cart cart = cartRepository
+            .findByUserId(userId)
+            .orElseThrow(() ->
+                new ProductNotFoundException(
+                    "El producto " + productId + " no está en el carrito"
+                )
+            );
+
+        CartItem item = cartItemRepository
+            .findByCartIdAndProductId(
+                cart.getId(),
+                productId
+            )
+            .orElseThrow(() ->
+                new ProductNotFoundException(
+                    "El producto " + productId + " no está en el carrito"
+                )
+            );
+
+        Product product = item.getProduct();
+
+        // Same rule as addItem: physical products can't exceed the stock,
+        // services don't manage stock.
+        if (product.getType() == ProductType.PHYSICAL) {
+
+            int availableStock =
+                product.getStock() == null
+                    ? 0
+                    : product.getStock();
+
+            if (quantity > availableStock) {
+
+                throw new InsufficientStockException(
+                    product.getId(),
+                    quantity,
+                    availableStock
+                );
+            }
+        }
+
+        item.setQuantity(quantity);
+
+        cartItemRepository.save(item);
+
+        return buildResponse(cart);
+    }
+
     public void removeItem(
         Long userId,
         Long productId
