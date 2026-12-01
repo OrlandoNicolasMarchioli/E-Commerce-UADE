@@ -12,6 +12,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 // Centralizes translating exceptions into HTTP responses, so controllers
 // don't get cluttered with try/catch and every error comes out in the same
@@ -195,9 +196,25 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    // Someone else's product: the product exists, what's missing is
+    // permission to change it.
+    @ExceptionHandler(ProductAccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleProductAccessDenied(
+        ProductAccessDeniedException ex
+    ) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     // =========================
     // 409 - CONFLICT
     // =========================
+
+    @ExceptionHandler(ProductHasOrdersException.class)
+    public ResponseEntity<Map<String, Object>> handleProductHasOrders(
+        ProductHasOrdersException ex
+    ) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
 
     @ExceptionHandler(InsufficientStockException.class)
     public ResponseEntity<Map<String, Object>> handleInsufficientStock(
@@ -226,6 +243,21 @@ public class GlobalExceptionHandler {
             HttpStatus.CONFLICT,
             "No se puede completar la operación porque existen registros " +
                 "asociados que dependen de este recurso"
+        );
+    }
+
+    // =========================
+    // 413 - PAYLOAD TOO LARGE
+    // =========================
+
+    // An uploaded photo is bigger than the limit set in UploadConfig.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUploadSize(
+        MaxUploadSizeExceededException ex
+    ) {
+        return buildResponse(
+            HttpStatus.valueOf(413), // Payload Too Large
+            "Las imágenes no pueden pesar más de 5 MB cada una"
         );
     }
 

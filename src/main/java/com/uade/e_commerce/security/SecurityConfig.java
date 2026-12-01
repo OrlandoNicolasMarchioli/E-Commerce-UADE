@@ -48,14 +48,17 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/category").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/category/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/category/*").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/products").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/products/*").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/products/*").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/products/*/images").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/products/*/images/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("ADMIN")
 
                 // --- Autenticado (cualquier rol) ---
+                // Publicar y gestionar productos: cualquier usuario logueado.
+                // Que solo el dueño (o un ADMIN) pueda editar o borrar lo
+                // controla ProductService / ProductImageService.
+                .requestMatchers(HttpMethod.POST, "/api/products").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/products/*").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/products/*").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/products/*/images", "/api/products/*/images/upload").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/api/products/*/images/*").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/users/*").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/users/*").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/users/*").authenticated()

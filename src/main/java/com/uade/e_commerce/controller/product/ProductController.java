@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.uade.e_commerce.dto.product.ProductRequestDTO;
@@ -21,7 +20,7 @@ import com.uade.e_commerce.model.Product;
 import com.uade.e_commerce.model.User;
 import com.uade.e_commerce.service.CategoryService;
 import com.uade.e_commerce.service.ProductService;
-import com.uade.e_commerce.service.UserService;
+import com.uade.e_commerce.security.CurrentUserService;
 
 
 
@@ -32,17 +31,19 @@ public class ProductController {
 
     private final ProductService productService;
     private final CategoryService categoryService;
-    private final UserService userService;
+    private final CurrentUserService currentUserService;
 
-    // We need CategoryService and UserService here (and not just
-    // ProductService) because when creating/editing a product we have to
-    // validate that the category and the publisher actually exist in the
-    // database before saving it.
-
-    ProductController(ProductService productService, CategoryService categoryService, UserService userService) {
+    // CategoryService: when creating/editing we validate that the category
+    // exists before saving. CurrentUserService: the publisher is always the
+    // logged-in user (taken from the JWT), never an id sent by the client.
+    ProductController(
+        ProductService productService,
+        CategoryService categoryService,
+        CurrentUserService currentUserService
+    ) {
         this.productService = productService;
         this.categoryService = categoryService;
-        this.userService = userService;
+        this.currentUserService = currentUserService;
     }
 
 
@@ -72,25 +73,17 @@ public class ProductController {
 
     }
 
-    // post http://localhost:8080/api/products?publisherId=1
-
-    // publisherId goes as a query param (instead of being pulled from a
-    // logged-in session) because there's still no login in the project.
-    // Once the login part is ready, this should be replaced with the
-    // authenticated user's id.
-
-
+    // post http://localhost:8080/api/products
+    // Any logged-in user can publish. The product is saved with the current
+    // user as publisher.
     @PostMapping()
-    public ResponseEntity<ProductResponseDTO> createProduct(
-            @RequestBody ProductRequestDTO dto,
-            @RequestParam Long publisherId) {
+    public ResponseEntity<ProductResponseDTO> createProduct(@RequestBody ProductRequestDTO dto) {
+        User publisher = currentUserService.getCurrentUser();
 
-        // We validate that the category and the user exist BEFORE creating
-        // the product, so we don't end up with an "orphan" product or an
-        // ugly referential-integrity error in the database.
-
+        // We validate that the category exists BEFORE creating the product,
+        // so we don't end up with an "orphan" product or an ugly
+        // referential-integrity error in the database.
         Category category = categoryService.getCategoryById(dto.getCategoryId());
-        User publisher = userService.getUserById(publisherId);
 
         Product product = dto.toEntity();
         product.setCategory(category);
@@ -101,20 +94,23 @@ public class ProductController {
     }
 
     // put http://localhost:8080/api/products/1
+    // Only the publisher (or an ADMIN) can edit; otherwise 403.
     @PutMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> updateProduct(@PathVariable Long id, @RequestBody ProductRequestDTO dto) {
+        User currentUser = currentUserService.getCurrentUser();
         Category category = categoryService.getCategoryById(dto.getCategoryId());
         Product product = dto.toEntity();
         product.setCategory(category);
 
-        Product updated = productService.updateProduct(id, product);
+        Product updated = productService.updateProduct(id, product, currentUser);
         return ResponseEntity.ok(ProductResponseDTO.fromEntity(updated));
     }
 
     // delete http://localhost:8080/api/products/1
+    // Only the publisher (or an ADMIN) can delete; 409 if it was already bought.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        productService.deleteProduct(id);
+        productService.deleteProduct(id, currentUserService.getCurrentUser());
         return ResponseEntity.noContent().build();
     }
 }
