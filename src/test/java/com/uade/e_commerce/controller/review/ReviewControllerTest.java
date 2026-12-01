@@ -50,6 +50,8 @@ class ReviewControllerTest {
         product.setId(1L);
         User user = new User();
         user.setId(2L);
+        user.setFirstName("Ada");
+        user.setLastName("Lovelace");
 
         Review review = new Review();
         review.setId(10L);
@@ -77,7 +79,9 @@ class ReviewControllerTest {
         mockMvc.perform(get("/api/products/1/reviews/10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
-                .andExpect(jsonPath("$.userId").value(2));
+                .andExpect(jsonPath("$.userId").value(2))
+                .andExpect(jsonPath("$.userFirstName").value("Ada"))
+                .andExpect(jsonPath("$.userLastName").value("Lovelace"));
     }
 
     @Test

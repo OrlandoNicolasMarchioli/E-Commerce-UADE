@@ -19,6 +19,10 @@ public class ReviewResponseDTO {
     private LocalDateTime date;
     private Long productId;
     private Long userId;
+    // Author's name, so the product page can show it without calling
+    // GET /api/users/{id} (which requires login).
+    private String userFirstName;
+    private String userLastName;
 
     public static ReviewResponseDTO fromEntity(Review review) {
         return new ReviewResponseDTO(
@@ -27,6 +31,8 @@ public class ReviewResponseDTO {
                 review.getComment(),
                 review.getDate(),
                 review.getProduct().getId(),
-                review.getUser().getId());
+                review.getUser().getId(),
+                review.getUser().getFirstName(),
+                review.getUser().getLastName());
     }
 }
