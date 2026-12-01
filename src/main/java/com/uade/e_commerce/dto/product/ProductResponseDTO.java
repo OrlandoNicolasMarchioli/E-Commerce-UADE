@@ -25,6 +25,10 @@ public class ProductResponseDTO {
     private String attendanceType;
     private CategoryResponseDTO category;
     private Long publisherId;
+    // Seller's name, so the product detail can show "Publicado por ..."
+    // without calling GET /api/users/{id} (which requires login).
+    private String publisherFirstName;
+    private String publisherLastName;
 
     public static ProductResponseDTO fromEntity(Product product) {
         return new ProductResponseDTO(
@@ -37,11 +41,14 @@ public class ProductResponseDTO {
                 product.getMinutesDuration(),
                 product.getAttendanceType(),
                 CategoryResponseDTO.fromEntity(product.getCategory()),
-                product.getPublisher().getId()
+                product.getPublisher().getId(),
+                product.getPublisher().getFirstName(),
+                product.getPublisher().getLastName()
 
                     // We return the full (nested) category, not just the id, so
                     // the frontend doesn't have to make a second request to show
                     // the category name.
         );
     }
+
 }

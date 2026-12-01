@@ -96,7 +96,9 @@ class ProductControllerTest {
         mockMvc.perform(get("/api/products/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.publisherId").value(2));
+                .andExpect(jsonPath("$.publisherId").value(2))
+                .andExpect(jsonPath("$.publisherFirstName").value("Ada"))
+                .andExpect(jsonPath("$.publisherLastName").value("Lovelace"));
     }
 
     @Test
