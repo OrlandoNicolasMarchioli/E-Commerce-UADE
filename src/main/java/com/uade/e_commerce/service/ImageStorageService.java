@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,8 +22,15 @@ public class ImageStorageService {
 
     public static final String PUBLIC_PATH = "/uploads/products/";
 
-    private static final Set<String> ALLOWED_EXTENSIONS =
-        Set.of(".jpg", ".jpeg", ".png", ".gif", ".webp");
+    // Solo formatos de imagen "planos". SVG queda afuera a propósito: es un
+    // XML que puede llevar JavaScript adentro y, abierto directo en el
+    // navegador, ese código se ejecutaría (un ataque XSS).
+    private static final Map<String, Set<String>> ALLOWED_TYPES = Map.of(
+        "image/jpeg", Set.of(".jpg", ".jpeg"),
+        "image/png", Set.of(".png"),
+        "image/gif", Set.of(".gif"),
+        "image/webp", Set.of(".webp")
+    );
 
     private final Path folder = Paths.get("uploads", "products").toAbsolutePath().normalize();
 
@@ -31,14 +39,20 @@ public class ImageStorageService {
             throw new IllegalArgumentException("La imagen está vacía");
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new IllegalArgumentException("Solo se pueden subir imágenes");
+        // El tipo y la extensión tienen que ser de la lista y coincidir entre
+        // sí: así no pasa un .svg disfrazado de image/png ni al revés.
+        String contentType = file.getContentType() == null
+            ? ""
+            : file.getContentType().toLowerCase(Locale.ROOT);
+        String extension = extensionOf(file.getOriginalFilename());
+        Set<String> validExtensions = ALLOWED_TYPES.get(contentType);
+        if (validExtensions == null || !validExtensions.contains(extension)) {
+            throw new IllegalArgumentException("Solo se pueden subir imágenes JPG, PNG, GIF o WebP");
         }
 
         // Random name: two users can upload "foto.jpg" without overwriting
         // each other, and nobody can choose the path on the server.
-        String fileName = UUID.randomUUID() + extensionOf(file.getOriginalFilename());
+        String fileName = UUID.randomUUID() + extension;
 
         try {
             Files.createDirectories(folder);
@@ -78,13 +92,13 @@ public class ImageStorageService {
         }
     }
 
+    // ".jpg", ".png"... en minúsculas, o "" si el nombre no tiene extensión.
     private String extensionOf(String originalName) {
         if (originalName == null || !originalName.contains(".")) {
             return "";
         }
-        String extension = originalName
+        return originalName
             .substring(originalName.lastIndexOf('.'))
             .toLowerCase(Locale.ROOT);
-        return ALLOWED_EXTENSIONS.contains(extension) ? extension : "";
     }
 }

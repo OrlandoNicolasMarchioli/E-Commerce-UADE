@@ -11,7 +11,7 @@
 
 USE ecommerce_db3;
 
-SET @vendedor = (SELECT id FROM users WHERE email = 'TU_EMAIL@ejemplo.com');
+SET @vendedor = (SELECT id FROM users WHERE email = 'kapu@gmail.com');
 
 -- Si este SELECT devuelve NULL, el email no coincide con ningún usuario.
 SELECT @vendedor AS id_del_vendedor;
