@@ -17,4 +17,7 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     List<CartItem> findByCartIdOrderByIdAsc(Long cartId);
 
     void deleteByCartId(Long cartId);
+
+    // When a product is deleted it disappears from every cart.
+    void deleteByProductId(Long productId);
 }

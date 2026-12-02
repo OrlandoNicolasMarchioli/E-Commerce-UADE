@@ -13,4 +13,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByProductIdOrderByDateDesc(Long productId);
 
     boolean existsByProductIdAndUserId(Long productId, Long userId);
+
+    // When a product is deleted its reviews go with it.
+    void deleteByProductId(Long productId);
 }

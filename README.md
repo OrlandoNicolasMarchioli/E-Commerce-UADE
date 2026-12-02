@@ -295,3 +295,33 @@ Backend / API
    ▼
 Base de Datos
 ```
+
+
+## Datos de ejemplo
+
+El script `docs/seed-catalogo.sql` carga en la base datos de prueba para no arrancar con el catálogo vacío:
+
+- 5 categorías (Tecnología, Librería, Accesorios, Clases y cursos, Material de estudio)
+- 12 productos: físicos y servicios, uno sin stock y otro con poco stock, para probar esos casos
+- Imágenes de ejemplo para algunos productos
+
+> Las categorías solo las puede crear un ADMIN y el front no tiene pantalla para eso, así que en una base nueva este script es la forma más simple de tenerlas. Sin categorías no se puede publicar ningún producto.
+
+### Cómo cargarlo
+
+1. Levantar el back al menos una vez (`.\mvnw.cmd spring-boot:run`), así se crea la base `ecommerce_db3` con sus tablas.
+2. Registrarse desde el front (`/register`). Ese usuario va a quedar como vendedor de los productos de ejemplo.
+3. En MySQL Workbench: **File → Open SQL Script…** y elegir `docs/seed-catalogo.sql`.
+4. Reemplazar `TU_EMAIL@ejemplo.com` por el email con el que te registraste.
+5. Ejecutar todo con el rayo ⚡.
+
+El primer resultado muestra `id_del_vendedor`. Si sale `NULL`, el email no coincide con ningún usuario registrado y no se carga ningún producto.
+
+El script usa `INSERT IGNORE`: se puede ejecutar más de una vez sin duplicar datos ni dar error.
+
+## Fotos de los productos
+
+Las fotos que se suben al publicar un producto se guardan en la carpeta `uploads/products/` del proyecto (se crea sola) y se sirven en `http://localhost:8080/uploads/products/...`. La base guarda solo la URL.
+
+- La carpeta `uploads/` está en el `.gitignore`: las fotos de cada uno quedan en su máquina.
+- Límite: 5 MB por foto (configurado en `config/UploadConfig.java`).
