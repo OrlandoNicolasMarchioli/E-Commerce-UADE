@@ -18,4 +18,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // Cheaper than fetching the whole user when we only want to know
     // whether the email is already taken.
     boolean existsByEmail(String email);
+
+    // Para que no haya dos usuarios con el mismo nombre de usuario
+    // (sin importar mayúsculas: "Ana" y "ana" cuentan como el mismo).
+    boolean existsByUserNameIgnoreCase(String userName);
 }

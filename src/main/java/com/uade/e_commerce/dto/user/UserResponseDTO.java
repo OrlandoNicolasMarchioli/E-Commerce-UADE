@@ -25,6 +25,7 @@ public class UserResponseDTO {
     @JsonProperty("isEnabled")
     private boolean IsEnabled;
     private Role role;
+    private String username; // nombre de usuario (puede ser null en usuarios viejos)
 
     public static UserResponseDTO fromEntity(User user) {
         return new UserResponseDTO(
@@ -35,6 +36,7 @@ public class UserResponseDTO {
                 user.getRegNumber(),
                 user.getRegistrationDate(),
                 user.isEnabled(),
-                user.getRole());
+                user.getRole(),
+                user.getUserName());
     }
 }

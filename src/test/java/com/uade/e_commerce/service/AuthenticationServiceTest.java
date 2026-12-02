@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.uade.e_commerce.exception.EmailAlreadyExistsException;
 import com.uade.e_commerce.exception.InvalidCredentialsException;
+import com.uade.e_commerce.exception.UsernameAlreadyExistsException;
 import com.uade.e_commerce.model.Role;
 import com.uade.e_commerce.model.User;
 import com.uade.e_commerce.repository.UserRepository;
@@ -46,14 +47,50 @@ class AuthenticationServiceTest {
 
     @Test
     void register_emailNotTaken_encodesPasswordAndSaves() {
-        User toRegister = new User(null, "Ada", "Lovelace", "ada@test.com", "rawPassword", "L1", null, true, Role.USER);
+        User toRegister = new User(null, "Ada", "Lovelace", "ada@test.com", "rawPassword", "L1", null, true, Role.USER, " ada.l ");
         when(userRepository.existsByEmail("ada@test.com")).thenReturn(false);
+        when(userRepository.existsByUserNameIgnoreCase("ada.l")).thenReturn(false);
         when(passwordEncoder.encode("rawPassword")).thenReturn("encodedHash");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = authenticationService.register(toRegister);
 
         assertThat(result.getPassword()).isEqualTo("encodedHash");
+        assertThat(result.getUserName()).isEqualTo("ada.l");
+    }
+
+    @Test
+    void register_withoutUserName_throwsAndDoesNotSave() {
+        User toRegister = new User(null, "Ada", "Lovelace", "ada@test.com", "rawPassword", "L1", null, true, Role.USER);
+        when(userRepository.existsByEmail("ada@test.com")).thenReturn(false);
+
+        assertThatThrownBy(() -> authenticationService.register(toRegister))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_invalidUserName_throwsAndDoesNotSave() {
+        User toRegister = new User(null, "Ada", "Lovelace", "ada@test.com", "rawPassword", "L1", null, true, Role.USER, "a b");
+        when(userRepository.existsByEmail("ada@test.com")).thenReturn(false);
+
+        assertThatThrownBy(() -> authenticationService.register(toRegister))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_userNameTaken_throwsConflictAndDoesNotSave() {
+        User toRegister = new User(null, "Ada", "Lovelace", "ada@test.com", "rawPassword", "L1", null, true, Role.USER, "ada.l");
+        when(userRepository.existsByEmail("ada@test.com")).thenReturn(false);
+        when(userRepository.existsByUserNameIgnoreCase("ada.l")).thenReturn(true);
+
+        assertThatThrownBy(() -> authenticationService.register(toRegister))
+                .isInstanceOf(UsernameAlreadyExistsException.class);
+
+        verify(userRepository, never()).save(any());
     }
 
     @Test

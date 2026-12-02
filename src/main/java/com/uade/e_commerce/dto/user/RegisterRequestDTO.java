@@ -20,6 +20,7 @@ public class RegisterRequestDTO {
     private String email;
     private String password;
     private String regNumber; // student id number
+    private String username;  // nombre de usuario (la consigna lo pide en el registro)
 
     public User toEntity() {
         User user = new User();
@@ -28,6 +29,7 @@ public class RegisterRequestDTO {
         user.setEmail(email);
         user.setPassword(password);
         user.setRegNumber(regNumber);
+        user.setUserName(username);
         return user;
     }
 }

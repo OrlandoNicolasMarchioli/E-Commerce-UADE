@@ -51,4 +51,13 @@ class UserRepositoryTest {
     void existsByEmail_unknownEmail_isFalse() {
         assertThat(userRepository.existsByEmail("nobody@test.com")).isFalse();
     }
+
+    @Test
+    void existsByUserNameIgnoreCase_findsItWithoutCaringAboutCase() {
+        User user = new User(null, "Ada", "Lovelace", "ada@test.com", "hash", "L1", LocalDateTime.now(), true, Role.USER, "AdaL");
+        userRepository.save(user);
+
+        assertThat(userRepository.existsByUserNameIgnoreCase("adal")).isTrue();
+        assertThat(userRepository.existsByUserNameIgnoreCase("otro")).isFalse();
+    }
 }
