@@ -57,6 +57,32 @@ public class User implements UserDetails {
     @Column(nullable = false, columnDefinition = "VARCHAR(20) DEFAULT 'USER'")
     private Role role = Role.USER;
 
+    // "Nombre de usuario" que pide la consigna en el registro. Es único, pero
+    // el login sigue siendo con email. Admite null para no romper los usuarios
+    // que ya existían antes de agregar el campo.
+    //
+    // Se llama userName (y no username) porque getUsername() ya existe: es el
+    // método de UserDetails que devuelve el email.
+    @Column(name = "user_name", unique = true, length = 30)
+    private String userName;
+
+    // Getter y setter escritos a mano: Lombok no los genera porque considera
+    // que getUserName() choca con getUsername() (compara sin mayúsculas).
+    public String getUserName() {
+        return userName;
+    }
+
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+
+    // Constructor sin userName: el que se usaba antes de agregar el campo
+    // (lo siguen usando los tests y otras partes del código).
+    public User(Long id, String firstName, String lastName, String email, String password,
+            String regNumber, LocalDateTime registrationDate, boolean isEnabled, Role role) {
+        this(id, firstName, lastName, email, password, regNumber, registrationDate, isEnabled, role, null);
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));

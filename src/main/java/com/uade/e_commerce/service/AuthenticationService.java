@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.uade.e_commerce.exception.EmailAlreadyExistsException;
 import com.uade.e_commerce.exception.InvalidCredentialsException;
+import com.uade.e_commerce.exception.UsernameAlreadyExistsException;
 import com.uade.e_commerce.model.User;
 import com.uade.e_commerce.repository.UserRepository;
 
@@ -32,6 +33,20 @@ public class AuthenticationService {
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new EmailAlreadyExistsException(user.getEmail());
         }
+
+        // Nombre de usuario: obligatorio, entre 3 y 30 caracteres (letras,
+        // números, punto, guion o guion bajo) y que nadie más lo tenga.
+        String userName = user.getUserName() == null ? "" : user.getUserName().trim();
+        if (!userName.matches("[A-Za-z0-9._-]{3,30}")) {
+            throw new IllegalArgumentException(
+                "El nombre de usuario tiene que tener entre 3 y 30 caracteres: " +
+                    "letras, números, punto, guion o guion bajo"
+            );
+        }
+        if (userRepository.existsByUserNameIgnoreCase(userName)) {
+            throw new UsernameAlreadyExistsException(userName);
+        }
+        user.setUserName(userName);
 
         // Only the hash gets persisted, never what the client sent.
         user.setPassword(passwordEncoder.encode(user.getPassword()));

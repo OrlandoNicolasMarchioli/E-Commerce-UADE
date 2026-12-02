@@ -47,11 +47,19 @@ class UserResponseDTOTest {
     }
 
     @Test
+    void fromEntity_includesTheUserName() {
+        User user = buildUser(true, Role.USER);
+        user.setUserName("ada.l");
+
+        assertThat(toJson(user)).containsEntry("username", "ada.l");
+    }
+
+    @Test
     void fromEntity_serializesExactlyTheContractFields() {
         Map<String, Object> json = toJson(buildUser(true, Role.USER));
 
         assertThat(json.keySet()).containsExactlyInAnyOrder(
                 "id", "firstName", "lastName", "email", "regNumber",
-                "registrationDate", "isEnabled", "role");
+                "registrationDate", "isEnabled", "role", "username");
     }
 }
